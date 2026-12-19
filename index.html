@@ -2,38 +2,151 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Countdown</title>
-    <link rel="preconnect" href="https://fonts.gstatic.com">
-    <link href="https://fonts.googleapis.com/css2?family=Lato:ital@1&display=swap" rel="stylesheet"> 
+    <meta name="description" content="Simple CountDown web site">
+    <meta property="og:title" content="Countdown">
+    <meta property="og:description" content="Simple CountDown web site">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-    <section class="coming-soon">
-        <div>
-            <h2>We are opening up soon!</h2>
-            <div class="countdown">
-                <div class="container-day">
-                    <h3 class="day">Time</h3>
-                    <h3>Day</h3>  
+    <div class="page-shell">
+        <header class="site-header">
+            <a class="brand" href="./">Countdown</a>
+            <button type="button" class="header-action" id="open-editor-btn">
+                Edit date
+            </button>
+        </header>
+
+        <main class="coming-soon">
+            <section class="hero-content" aria-labelledby="hero-heading">
+                <p class="hero-kicker">
+                    <span id="kicker-status">Launching soon</span>
+                    <span class="separator" aria-hidden="true">·</span>
+                    <span id="target-date-short">—</span>
+                </p>
+
+                <h1 id="hero-heading" class="hero-title">We are opening up soon!</h1>
+
+                <p id="hero-subtitle" class="hero-subtitle">
+                    A quiet countdown to opening day. Adjust the target date anytime and your schedule stays saved in this browser.
+                </p>
+
+                <div class="countdown" role="timer" aria-live="off" aria-label="Time remaining until launch">
+                    <div class="time-unit">
+                        <div class="digit-card" data-unit="days" aria-label="Days">
+                            <span class="digit-value" id="days-value">00</span>
+                        </div>
+                        <span class="unit-label">Days</span>
+                    </div>
+
+                    <div class="time-unit">
+                        <div class="digit-card" data-unit="hours" aria-label="Hours">
+                            <span class="digit-value" id="hours-value">00</span>
+                        </div>
+                        <span class="unit-label">Hours</span>
+                    </div>
+
+                    <div class="time-unit">
+                        <div class="digit-card" data-unit="minutes" aria-label="Minutes">
+                            <span class="digit-value" id="minutes-value">00</span>
+                        </div>
+                        <span class="unit-label">Minutes</span>
+                    </div>
+
+                    <div class="time-unit">
+                        <div class="digit-card" data-unit="seconds" aria-label="Seconds">
+                            <span class="digit-value" id="seconds-value">00</span>
+                        </div>
+                        <span class="unit-label">Seconds</span>
+                    </div>
                 </div>
-                <div class="container-hour">
-                    <h3 class="hour">Time</h3>
-                    <h3>Hour</h3>  
+
+                <div class="target-meta">
+                    <span id="target-date-full">—</span>
+                    <span class="separator" aria-hidden="true">·</span>
+                    <span id="target-timezone">Local time</span>
                 </div>
-                <div class="container-minute">
-                    <h3 class="minute">Time</h3>
-                    <h3>Minute</h3>  
+
+                <div class="hero-actions">
+                    <button type="button" class="btn-primary" id="hero-edit-btn">
+                        Set launch date
+                    </button>
                 </div>
-                <div class="container-second">
-                    <h3 class="second">Time</h3>
-                    <h3>Second</h3>  
+            </section>
+
+            <figure class="hero-media">
+                <img
+                    class="waiting"
+                    src="./coffe-break.svg"
+                    alt="Coffee break illustration with a steaming mug, croissant, and café treats"
+                >
+            </figure>
+        </main>
+
+        <footer class="site-footer">
+            <span>Saved locally in your browser</span>
+        </footer>
+    </div>
+
+    <dialog class="editor-dialog" id="date-editor" aria-labelledby="editor-title">
+        <form id="editor-form" class="editor-form" novalidate>
+            <div class="editor-header">
+                <h2 id="editor-title" class="editor-title">Set launch date</h2>
+                <button type="button" class="icon-close" id="close-editor-btn" aria-label="Close dialog">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="form-field">
+                <label for="headline-input">Headline</label>
+                <input
+                    id="headline-input"
+                    name="headline"
+                    type="text"
+                    maxlength="72"
+                    placeholder="We are opening up soon!"
+                    autocomplete="off"
+                >
+            </div>
+
+            <div class="form-field">
+                <label for="datetime-input">Target date and time</label>
+                <input
+                    id="datetime-input"
+                    name="targetDateTime"
+                    type="datetime-local"
+                    required
+                >
+                <p id="form-error" class="form-error" role="alert" hidden></p>
+            </div>
+
+            <div class="preset-group" aria-label="Quick date presets">
+                <span class="preset-label">Quick offset</span>
+                <div class="preset-buttons">
+                    <button type="button" class="preset-btn" data-offset-minutes="60">+1 hour</button>
+                    <button type="button" class="preset-btn" data-offset-minutes="1440">+1 day</button>
+                    <button type="button" class="preset-btn" data-offset-minutes="10080">+7 days</button>
+                    <button type="button" class="preset-btn" data-offset-minutes="43200">+30 days</button>
                 </div>
             </div>
-        </div> 
-        <img class="waiting" src="./coffe-break.svg" alt="">
-    </section>
-    <script src="./app.js" ></script>
+
+            <div class="editor-actions">
+                <button type="button" class="btn-secondary" id="reset-default-btn">Reset default</button>
+                <div class="editor-actions-right">
+                    <button type="button" class="btn-text" id="cancel-editor-btn">Cancel</button>
+                    <button type="submit" class="btn-primary">Save date</button>
+                </div>
+            </div>
+        </form>
+    </dialog>
+
+    <script src="./app.js" defer></script>
 </body>
 </html>
