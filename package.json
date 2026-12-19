@@ -1,0 +1,16 @@
+{
+  "name": "countdown",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Simple CountDown web site",
+  "scripts": {
+    "dev": "node server.js",
+    "build": "echo \"Static site - no build step required\"",
+    "start": "node server.js",
+    "lint": "node --check server.js && node --check app.js"
+  },
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}
