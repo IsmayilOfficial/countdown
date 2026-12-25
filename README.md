@@ -1,6 +1,6 @@
 # Countdown
 
-A clean, responsive coming-soon launch page with an editable target date saved directly in the browser, zero-padded tabular numerals, and smooth per-digit roll transitions.
+A clean, responsive coming-soon launch page with shareable URL links, multiple saved countdown events, a progress bar, warm light/dark themes, smooth per-digit roll transitions, and a celebration chime at zero.
 
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
@@ -25,13 +25,13 @@ A clean, responsive coming-soon launch page with an editable target date saved d
 ## Features
 
 - **Instant load** — Renders the countdown synchronously on first paint with no placeholder flash.
-- **Zero-padded tabular numerals** — Consistent two-digit formatting (`09`, `05`, `00`) powered by `IBM Plex Mono` with `tabular-nums` so digits never shift width.
-- **Smooth per-digit animations** — Only the digits that change animate each second, using compositor-only `transform` and `opacity` transitions.
-- **Editable future date & headline** — Click **Edit date** or **Set launch date** to pick a custom target date/time, update the headline, or jump ahead with quick offsets (`+1 hour`, `+1 day`, `+7 days`, `+30 days`).
-- **Browser persistence** — Settings are stored automatically in `localStorage` under `countdown_launch_config_v1` (defaults to 30 days ahead on first visit).
-- **Graceful completion state** — Clamps cleanly to `00` when the target arrives instead of showing negative numbers, and updates the status copy.
-- **Responsive & accessible** — Two-column desktop layout that stacks cleanly on mobile, keyboard-friendly native `<dialog>`, WCAG AA contrast, and full `prefers-reduced-motion` support.
-- **Preserved illustration** — Keeps the original `coffe-break.svg` artwork framed on a gallery off-white canvas with warm espresso accents.
+- **Shareable URL links** — Click **Copy share link** to generate a URL encoding the event title, target date, and start timestamp (`?title=...&date=...&start=...`) that opens and saves automatically on visit.
+- **Multiple saved countdowns** — Create, switch between, edit, or delete multiple countdown events in the workspace switcher bar, persisted in `localStorage`.
+- **Progress bar toward launch** — Subtle horizontal track below the timer showing elapsed percentage from start to target date.
+- **Warm light & dark themes** — Toggle between the off-white gallery canvas and warm espresso dark mode, persisted across visits.
+- **Zero-padded tabular numerals & smooth digit animations** — Consistent two-digit formatting (`09`, `05`, `00`) with `IBM Plex Mono` and compositor-only `transform`/`opacity` roll transitions.
+- **Celebration burst & optional chime** — Warm bronze/cream particle burst and synthesized Web Audio four-note chime when a live countdown reaches zero, plus a replay option and `+15 sec` quick test preset.
+- **Responsive & accessible** — Two-column layout preserving the original `coffe-break.svg` illustration, keyboard-friendly `<dialog>`, WCAG AA contrast, and `prefers-reduced-motion` support.
 
 ---
 

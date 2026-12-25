@@ -4,9 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Countdown</title>
-    <meta name="description" content="Simple CountDown web site">
+    <meta name="description" content="Customizable coming-soon countdown with shareable links, saved events, and warm light/dark themes.">
     <meta property="og:title" content="Countdown">
-    <meta property="og:description" content="Simple CountDown web site">
+    <meta property="og:description" content="Customizable coming-soon countdown with shareable links, saved events, and warm light/dark themes.">
+    <script>
+        (() => {
+            try {
+                if (window.localStorage.getItem('countdown_theme_v1') === 'dark') {
+                    document.documentElement.classList.add('dark');
+                }
+            } catch {
+                // Ignore storage access errors
+            }
+        })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
@@ -21,6 +32,49 @@
             </button>
         </header>
 
+        <nav class="workspace-bar" aria-label="Saved countdowns and preferences">
+            <div class="event-switcher" id="event-switcher" role="tablist" aria-label="Countdown events"></div>
+            <div class="workspace-controls">
+                <button type="button" class="utility-btn" id="new-event-btn">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    <span>New countdown</span>
+                </button>
+                <button type="button" class="utility-btn" id="chime-toggle-btn" aria-pressed="false">
+                    <svg class="icon-sound-off" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <line x1="23" y1="9" x2="17" y2="15"></line>
+                        <line x1="17" y1="9" x2="23" y2="15"></line>
+                    </svg>
+                    <svg class="icon-sound-on" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                    </svg>
+                    <span id="chime-label">Chime off</span>
+                </button>
+                <button type="button" class="utility-btn" id="theme-toggle-btn" aria-pressed="false">
+                    <svg class="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                    <svg class="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                    <span id="theme-label">Dark mode</span>
+                </button>
+            </div>
+        </nav>
+
         <main class="coming-soon">
             <section class="hero-content" aria-labelledby="hero-heading">
                 <p class="hero-kicker">
@@ -32,63 +86,91 @@
                 <h1 id="hero-heading" class="hero-title">We are opening up soon!</h1>
 
                 <p id="hero-subtitle" class="hero-subtitle">
-                    A quiet countdown to opening day. Adjust the target date anytime and your schedule stays saved in this browser.
+                    A quiet countdown to opening day. Adjust the target date anytime and share your schedule with a single link.
                 </p>
 
-                <div class="countdown" role="timer" aria-live="off" aria-label="Time remaining until launch">
-                    <div class="time-unit">
-                        <div class="digit-card" data-unit="days" aria-label="Days">
-                            <span class="digit-value" id="days-value">00</span>
+                <div class="countdown-stage">
+                    <canvas class="celebration-canvas" id="celebration-canvas" aria-hidden="true"></canvas>
+                    <div class="countdown" role="timer" aria-live="off" aria-label="Time remaining until launch">
+                        <div class="time-unit">
+                            <div class="digit-card" data-unit="days" aria-label="Days">
+                                <span class="digit-value" id="days-value">00</span>
+                            </div>
+                            <span class="unit-label">Days</span>
                         </div>
-                        <span class="unit-label">Days</span>
-                    </div>
 
-                    <div class="time-unit">
-                        <div class="digit-card" data-unit="hours" aria-label="Hours">
-                            <span class="digit-value" id="hours-value">00</span>
+                        <div class="time-unit">
+                            <div class="digit-card" data-unit="hours" aria-label="Hours">
+                                <span class="digit-value" id="hours-value">00</span>
+                            </div>
+                            <span class="unit-label">Hours</span>
                         </div>
-                        <span class="unit-label">Hours</span>
-                    </div>
 
-                    <div class="time-unit">
-                        <div class="digit-card" data-unit="minutes" aria-label="Minutes">
-                            <span class="digit-value" id="minutes-value">00</span>
+                        <div class="time-unit">
+                            <div class="digit-card" data-unit="minutes" aria-label="Minutes">
+                                <span class="digit-value" id="minutes-value">00</span>
+                            </div>
+                            <span class="unit-label">Minutes</span>
                         </div>
-                        <span class="unit-label">Minutes</span>
-                    </div>
 
-                    <div class="time-unit">
-                        <div class="digit-card" data-unit="seconds" aria-label="Seconds">
-                            <span class="digit-value" id="seconds-value">00</span>
+                        <div class="time-unit">
+                            <div class="digit-card" data-unit="seconds" aria-label="Seconds">
+                                <span class="digit-value" id="seconds-value">00</span>
+                            </div>
+                            <span class="unit-label">Seconds</span>
                         </div>
-                        <span class="unit-label">Seconds</span>
                     </div>
                 </div>
 
-                <div class="target-meta">
-                    <span id="target-date-full">—</span>
-                    <span class="separator" aria-hidden="true">·</span>
-                    <span id="target-timezone">Local time</span>
+                <div class="progress-block" aria-label="Countdown progress">
+                    <div class="progress-track" role="progressbar" id="progress-bar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                        <div class="progress-fill" id="progress-fill"></div>
+                    </div>
+                    <div class="progress-meta">
+                        <span id="progress-label">0% elapsed</span>
+                        <span class="separator" aria-hidden="true">·</span>
+                        <span id="target-date-full">—</span>
+                        <span class="separator" aria-hidden="true">·</span>
+                        <span id="target-timezone">Local time</span>
+                    </div>
                 </div>
 
                 <div class="hero-actions">
                     <button type="button" class="btn-primary" id="hero-edit-btn">
                         Set launch date
                     </button>
+                    <button type="button" class="btn-secondary share-btn" id="share-link-btn">
+                        <svg class="icon-link" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                        </svg>
+                        <svg class="icon-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                        <span id="share-btn-label">Copy share link</span>
+                    </button>
+                    <button type="button" class="btn-text" id="replay-celebration-btn" hidden>
+                        Replay celebration
+                    </button>
                 </div>
+
+                <p class="sr-only" id="live-announcement" aria-live="polite"></p>
             </section>
 
             <figure class="hero-media">
-                <img
-                    class="waiting"
-                    src="./coffe-break.svg"
-                    alt="Coffee break illustration with a steaming mug, croissant, and café treats"
-                >
+                <div class="illustration-stage">
+                    <img
+                        class="waiting"
+                        src="./coffe-break.svg"
+                        alt="Coffee break illustration with a steaming mug, croissant, and café treats"
+                    >
+                </div>
             </figure>
         </main>
 
         <footer class="site-footer">
-            <span>Saved locally in your browser</span>
+            <span>Saved in this browser and shareable via URL</span>
+            <span id="event-count-summary">1 countdown saved</span>
         </footer>
     </div>
 
@@ -122,6 +204,7 @@
                     id="datetime-input"
                     name="targetDateTime"
                     type="datetime-local"
+                    step="1"
                     required
                 >
                 <p id="form-error" class="form-error" role="alert" hidden></p>
@@ -130,18 +213,21 @@
             <div class="preset-group" aria-label="Quick date presets">
                 <span class="preset-label">Quick offset</span>
                 <div class="preset-buttons">
-                    <button type="button" class="preset-btn" data-offset-minutes="60">+1 hour</button>
-                    <button type="button" class="preset-btn" data-offset-minutes="1440">+1 day</button>
-                    <button type="button" class="preset-btn" data-offset-minutes="10080">+7 days</button>
-                    <button type="button" class="preset-btn" data-offset-minutes="43200">+30 days</button>
+                    <button type="button" class="preset-btn" data-offset-seconds="15">+15 sec</button>
+                    <button type="button" class="preset-btn" data-offset-seconds="3600">+1 hour</button>
+                    <button type="button" class="preset-btn" data-offset-seconds="86400">+1 day</button>
+                    <button type="button" class="preset-btn" data-offset-seconds="604800">+7 days</button>
                 </div>
             </div>
 
             <div class="editor-actions">
-                <button type="button" class="btn-secondary" id="reset-default-btn">Reset default</button>
+                <div class="editor-actions-left">
+                    <button type="button" class="btn-secondary" id="reset-default-btn">Reset default</button>
+                    <button type="button" class="btn-danger-text" id="delete-event-btn" hidden>Delete</button>
+                </div>
                 <div class="editor-actions-right">
                     <button type="button" class="btn-text" id="cancel-editor-btn">Cancel</button>
-                    <button type="submit" class="btn-primary">Save date</button>
+                    <button type="submit" class="btn-primary" id="save-editor-btn">Save date</button>
                 </div>
             </div>
         </form>
