@@ -3,6 +3,7 @@
     const LEGACY_STORAGE_KEY = 'countdown_launch_config_v1';
     const THEME_STORAGE_KEY = 'countdown_theme_v1';
     const CHIME_STORAGE_KEY = 'countdown_chime_v1';
+    const TIMEZONE_STORAGE_KEY = 'countdown_timezone_v1';
 
     const DEFAULT_HEADLINE = 'We are opening up soon!';
     const DEFAULT_OFFSET_DAYS = 30;
@@ -19,7 +20,7 @@
         kickerStatus: document.getElementById('kicker-status'),
         targetDateShort: document.getElementById('target-date-short'),
         targetDateFull: document.getElementById('target-date-full'),
-        targetTimezone: document.getElementById('target-timezone'),
+        timezoneSelect: document.getElementById('timezone-select'),
         heroHeading: document.getElementById('hero-heading'),
         heroSubtitle: document.getElementById('hero-subtitle'),
         progressBar: document.getElementById('progress-bar'),
@@ -30,11 +31,19 @@
         newEventBtn: document.getElementById('new-event-btn'),
         shareLinkBtn: document.getElementById('share-link-btn'),
         shareBtnLabel: document.getElementById('share-btn-label'),
+        calendarMenuWrap: document.getElementById('calendar-menu-wrap'),
+        calendarMenuBtn: document.getElementById('calendar-menu-btn'),
+        calendarDropdown: document.getElementById('calendar-dropdown'),
+        downloadIcsBtn: document.getElementById('download-ics-btn'),
+        googleCalendarLink: document.getElementById('google-calendar-link'),
         replayCelebrationBtn: document.getElementById('replay-celebration-btn'),
         chimeToggleBtn: document.getElementById('chime-toggle-btn'),
         chimeLabel: document.getElementById('chime-label'),
         themeToggleBtn: document.getElementById('theme-toggle-btn'),
         themeLabel: document.getElementById('theme-label'),
+        fullscreenToggleBtn: document.getElementById('fullscreen-toggle-btn'),
+        fullscreenLabel: document.getElementById('fullscreen-label'),
+        exitFullscreenBtn: document.getElementById('exit-fullscreen-btn'),
         liveAnnouncement: document.getElementById('live-announcement'),
         editorDialog: document.getElementById('date-editor'),
         editorTitle: document.getElementById('editor-title'),
@@ -165,8 +174,37 @@
         }
     }
 
+    function isValidTimeZone(tz) {
+        if (!tz || tz === 'local') return true;
+        try {
+            new Intl.DateTimeFormat(undefined, { timeZone: tz });
+            return true;
+        } catch {
+            return false;
+        }
+    }
+
+    let selectedTimezone = (() => {
+        try {
+            const saved = window.localStorage.getItem(TIMEZONE_STORAGE_KEY);
+            return saved && isValidTimeZone(saved) ? saved : 'local';
+        } catch {
+            return 'local';
+        }
+    })();
+
     function importSharedUrlIfPresent() {
         const params = new URLSearchParams(window.location.search);
+        const tzParam = params.get('tz');
+        if (tzParam && isValidTimeZone(tzParam)) {
+            selectedTimezone = tzParam;
+            try {
+                window.localStorage.setItem(TIMEZONE_STORAGE_KEY, tzParam);
+            } catch {
+                // Ignore storage errors
+            }
+        }
+
         const dateParam = params.get('date');
         if (!dateParam) return;
 
@@ -223,6 +261,9 @@
         url.searchParams.set('title', event.headline);
         url.searchParams.set('date', new Date(event.targetMs).toISOString());
         url.searchParams.set('start', String(Math.round(event.createdMs)));
+        if (selectedTimezone !== 'local') {
+            url.searchParams.set('tz', selectedTimezone);
+        }
         return url.toString();
     }
 
@@ -448,33 +489,186 @@
     }
 
     function formatShortDate(timestampMs) {
-        return new Intl.DateTimeFormat(undefined, {
+        const options = {
             month: 'short',
             day: 'numeric',
             year: 'numeric',
-        }).format(new Date(timestampMs));
+        };
+        if (selectedTimezone !== 'local') {
+            options.timeZone = selectedTimezone;
+        }
+        return new Intl.DateTimeFormat(undefined, options).format(new Date(timestampMs));
     }
 
     function formatFullDate(timestampMs) {
-        return new Intl.DateTimeFormat(undefined, {
+        const options = {
             weekday: 'long',
             month: 'long',
             day: 'numeric',
             year: 'numeric',
             hour: 'numeric',
             minute: '2-digit',
-        }).format(new Date(timestampMs));
+            timeZoneName: 'short',
+        };
+        if (selectedTimezone !== 'local') {
+            options.timeZone = selectedTimezone;
+        }
+        return new Intl.DateTimeFormat(undefined, options).format(new Date(timestampMs));
     }
 
-    function getTimezoneLabel(timestampMs) {
+    function initTimezoneSelect() {
+        const select = elements.timezoneSelect;
         try {
             const parts = new Intl.DateTimeFormat(undefined, {
                 timeZoneName: 'short',
-            }).formatToParts(new Date(timestampMs));
-            const tzPart = parts.find((part) => part.type === 'timeZoneName');
-            return tzPart ? tzPart.value : 'Local time';
+            }).formatToParts(new Date());
+            const localAbbr = parts.find((p) => p.type === 'timeZoneName')?.value;
+            const localOption = select.querySelector('option[value="local"]');
+            if (localOption && localAbbr) {
+                localOption.textContent = `Local time (${localAbbr})`;
+            }
         } catch {
-            return 'Local time';
+            // Keep default "Local time" label
+        }
+
+        if (selectedTimezone !== 'local') {
+            const exists = Array.from(select.options).some((opt) => opt.value === selectedTimezone);
+            if (!exists) {
+                const customOpt = document.createElement('option');
+                customOpt.value = selectedTimezone;
+                customOpt.textContent = selectedTimezone.replace(/_/g, ' ');
+                select.appendChild(customOpt);
+            }
+        }
+
+        select.value = selectedTimezone;
+    }
+
+    /* Calendar Export (.ics & Google Calendar) */
+    function formatUtcCalendarStamp(timestampMs) {
+        const date = new Date(timestampMs);
+        return (
+            date.getUTCFullYear() +
+            padTwo(date.getUTCMonth() + 1) +
+            padTwo(date.getUTCDate()) +
+            'T' +
+            padTwo(date.getUTCHours()) +
+            padTwo(date.getUTCMinutes()) +
+            padTwo(date.getUTCSeconds()) +
+            'Z'
+        );
+    }
+
+    function escapeIcsText(text) {
+        return String(text)
+            .replace(/\\/g, '\\\\')
+            .replace(/;/g, '\\;')
+            .replace(/,/g, '\\,')
+            .replace(/\r?\n/g, '\\n');
+    }
+
+    function buildGoogleCalendarUrl(event) {
+        const startStamp = formatUtcCalendarStamp(event.targetMs);
+        const endStamp = formatUtcCalendarStamp(event.targetMs + 30 * MINUTE_MS);
+        const url = new URL('https://calendar.google.com/calendar/render');
+        url.searchParams.set('action', 'TEMPLATE');
+        url.searchParams.set('text', event.headline);
+        url.searchParams.set('dates', `${startStamp}/${endStamp}`);
+        url.searchParams.set('details', `Countdown link: ${buildShareUrl(event)}`);
+        if (selectedTimezone !== 'local') {
+            url.searchParams.set('ctz', selectedTimezone);
+        }
+        return url.toString();
+    }
+
+    function downloadIcsFile(event) {
+        const nowStamp = formatUtcCalendarStamp(Date.now());
+        const startStamp = formatUtcCalendarStamp(event.targetMs);
+        const endStamp = formatUtcCalendarStamp(event.targetMs + 30 * MINUTE_MS);
+        const shareUrl = buildShareUrl(event);
+        const uid = `${event.id}@countdown.local`;
+
+        const lines = [
+            'BEGIN:VCALENDAR',
+            'VERSION:2.0',
+            'PRODID:-//Countdown//Launch Timer//EN',
+            'CALSCALE:GREGORIAN',
+            'METHOD:PUBLISH',
+            'BEGIN:VEVENT',
+            `UID:${uid}`,
+            `DTSTAMP:${nowStamp}`,
+            `DTSTART:${startStamp}`,
+            `DTEND:${endStamp}`,
+            `SUMMARY:${escapeIcsText(event.headline)}`,
+            `DESCRIPTION:${escapeIcsText(`Scheduled via Countdown\n${shareUrl}`)}`,
+            `URL:${shareUrl}`,
+            'END:VEVENT',
+            'END:VCALENDAR',
+        ];
+
+        const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+        const blobUrl = URL.createObjectURL(blob);
+        const slug =
+            event.headline
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/^-|-$/g, '')
+                .slice(0, 40) || 'countdown-event';
+
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.download = `${slug}.ics`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+        announce(`Downloaded calendar file for ${event.headline}.`);
+    }
+
+    function setCalendarMenuOpen(open) {
+        elements.calendarDropdown.hidden = !open;
+        elements.calendarMenuWrap.classList.toggle('is-open', open);
+        elements.calendarMenuBtn.setAttribute('aria-expanded', String(open));
+    }
+
+    /* Fullscreen Presentation Mode */
+    function renderFullscreenState(isActive) {
+        document.documentElement.classList.toggle('is-fullscreen', isActive);
+        elements.fullscreenToggleBtn.setAttribute('aria-pressed', String(isActive));
+        elements.fullscreenLabel.textContent = isActive ? 'Exit fullscreen' : 'Fullscreen';
+        elements.exitFullscreenBtn.hidden = !isActive;
+    }
+
+    async function enterFullscreen() {
+        setCalendarMenuOpen(false);
+        renderFullscreenState(true);
+        if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+            try {
+                await document.documentElement.requestFullscreen();
+            } catch {
+                // Iframe environments may restrict native fullscreen; CSS fullscreen mode remains active
+            }
+        }
+        announce('Entered fullscreen presentation mode.');
+    }
+
+    async function exitFullscreen() {
+        renderFullscreenState(false);
+        if (document.fullscreenElement && document.exitFullscreen) {
+            try {
+                await document.exitFullscreen();
+            } catch {
+                // Ignore if already exited
+            }
+        }
+        announce('Exited fullscreen presentation mode.');
+    }
+
+    function toggleFullscreen() {
+        if (document.documentElement.classList.contains('is-fullscreen')) {
+            exitFullscreen();
+        } else {
+            enterFullscreen();
         }
     }
 
@@ -561,7 +755,7 @@
     }
 
     function renderStaticMeta(active, isComplete) {
-        const metaKey = `${active.id}|${active.targetMs}|${active.headline}`;
+        const metaKey = `${active.id}|${active.targetMs}|${active.headline}|${selectedTimezone}`;
         if (lastRenderedComplete === isComplete && lastRenderedMetaKey === metaKey) {
             return;
         }
@@ -571,7 +765,7 @@
         elements.heroHeading.textContent = active.headline;
         elements.targetDateShort.textContent = formatShortDate(active.targetMs);
         elements.targetDateFull.textContent = formatFullDate(active.targetMs);
-        elements.targetTimezone.textContent = getTimezoneLabel(active.targetMs);
+        elements.googleCalendarLink.href = buildGoogleCalendarUrl(active);
         elements.countdown.classList.toggle('is-complete', isComplete);
         elements.replayCelebrationBtn.hidden = !isComplete;
 
@@ -835,8 +1029,62 @@
     elements.shareLinkBtn.addEventListener('click', copyShareLink);
     elements.themeToggleBtn.addEventListener('click', toggleTheme);
     elements.chimeToggleBtn.addEventListener('click', toggleChime);
+    elements.fullscreenToggleBtn.addEventListener('click', toggleFullscreen);
+    elements.exitFullscreenBtn.addEventListener('click', exitFullscreen);
     elements.replayCelebrationBtn.addEventListener('click', () => {
         triggerCelebration({ playSound: chimeEnabled });
+    });
+
+    elements.timezoneSelect.addEventListener('change', () => {
+        const nextTz = elements.timezoneSelect.value;
+        selectedTimezone = isValidTimeZone(nextTz) ? nextTz : 'local';
+        try {
+            window.localStorage.setItem(TIMEZONE_STORAGE_KEY, selectedTimezone);
+        } catch {
+            // Ignore storage errors
+        }
+        lastRenderedMetaKey = null;
+        syncUrlIfQueryActive();
+        tick();
+        announce(`Display timezone changed to ${elements.timezoneSelect.selectedOptions[0]?.textContent || selectedTimezone}.`);
+    });
+
+    elements.calendarMenuBtn.addEventListener('click', () => {
+        const isOpen = !elements.calendarDropdown.hidden;
+        setCalendarMenuOpen(!isOpen);
+    });
+
+    elements.downloadIcsBtn.addEventListener('click', () => {
+        downloadIcsFile(getActiveEvent());
+        setCalendarMenuOpen(false);
+    });
+
+    elements.googleCalendarLink.addEventListener('click', () => {
+        elements.googleCalendarLink.href = buildGoogleCalendarUrl(getActiveEvent());
+        setCalendarMenuOpen(false);
+    });
+
+    document.addEventListener('click', (event) => {
+        if (!elements.calendarDropdown.hidden && !elements.calendarMenuWrap.contains(event.target)) {
+            setCalendarMenuOpen(false);
+        }
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            if (!elements.calendarDropdown.hidden) {
+                setCalendarMenuOpen(false);
+                elements.calendarMenuBtn.focus();
+            } else if (document.documentElement.classList.contains('is-fullscreen') && !elements.editorDialog.open) {
+                exitFullscreen();
+            }
+        }
+    });
+
+    document.addEventListener('fullscreenchange', () => {
+        if (!document.fullscreenElement && document.documentElement.classList.contains('is-fullscreen')) {
+            renderFullscreenState(false);
+        }
     });
 
     elements.editorDialog.addEventListener('click', (event) => {
@@ -960,6 +1208,7 @@
 
     /* Initial Boot */
     applyTheme(getStoredTheme());
+    initTimezoneSelect();
     renderChimeToggle();
     renderEventSwitcher();
     tick();

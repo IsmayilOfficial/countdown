@@ -25,7 +25,10 @@ A clean, responsive coming-soon launch page with shareable URL links, multiple s
 ## Features
 
 - **Instant load** — Renders the countdown synchronously on first paint with no placeholder flash.
-- **Shareable URL links** — Click **Copy share link** to generate a URL encoding the event title, target date, and start timestamp (`?title=...&date=...&start=...`) that opens and saves automatically on visit.
+- **Shareable URL links** — Click **Copy share link** to generate a URL encoding the event title, target date, start timestamp, and timezone (`?title=...&date=...&start=...&tz=...`) that opens and saves automatically on visit.
+- **Add to Calendar** — Export any countdown as a standard `.ics` calendar file or open a prefilled Google Calendar event link directly from the **Add to calendar** menu.
+- **Timezone picker** — Preview the target launch date and time in local time, UTC, or major world timezones right below the progress bar.
+- **Fullscreen presentation mode** — Switch into a distraction-free fullscreen display for screens and livestreams, with `Esc` or an unobtrusive exit control.
 - **Multiple saved countdowns** — Create, switch between, edit, or delete multiple countdown events in the workspace switcher bar, persisted in `localStorage`.
 - **Progress bar toward launch** — Subtle horizontal track below the timer showing elapsed percentage from start to target date.
 - **Warm light & dark themes** — Toggle between the off-white gallery canvas and warm espresso dark mode, persisted across visits.
